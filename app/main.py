@@ -12,6 +12,7 @@ class ChatRequest(BaseModel):
     """Тело запроса для эндпоинта /chat."""
 
     prompt: str
+    system_prompt: str = ""
 
 
 class ChatResponse(BaseModel):
@@ -20,11 +21,12 @@ class ChatResponse(BaseModel):
     response: str
 
 
-def query_ollama(prompt: str) -> str:
+def query_ollama(prompt: str, system_prompt: str = "") -> str:
     """Отправить промпт на локальный сервер Ollama и вернуть ответ модели.
 
     Args:
         prompt: Сообщение пользователя для отправки в LLM.
+        system_prompt: Системный промпт, задающий поведение модели.
 
     Returns:
         Текстовый ответ, сгенерированный моделью.
@@ -37,6 +39,9 @@ def query_ollama(prompt: str) -> str:
         "prompt": prompt,
         "stream": False,
     }
+    if system_prompt:
+        payload["system"] = system_prompt
+
     try:
         resp = requests.post(OLLAMA_URL, json=payload, timeout=120)
         resp.raise_for_status()
@@ -53,12 +58,12 @@ def chat(request: ChatRequest) -> ChatResponse:
     """Переслать промпт пользователя в Ollama LLM и вернуть ответ.
 
     Args:
-        request: ChatRequest, содержащий промпт пользователя.
+        request: ChatRequest, содержащий промпт и опциональный системный промпт.
 
     Returns:
         ChatResponse с текстом, сгенерированным моделью.
     """
-    text = query_ollama(request.prompt)
+    text = query_ollama(request.prompt, request.system_prompt)
     return ChatResponse(response=text)
 
 
